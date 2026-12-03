@@ -11,7 +11,7 @@ mkdir -p site/www && cd site
 echo '<h1>Hello from xenia</h1>' > www/index.html
 ```
 
-and `xenia.conf.js`, the config, beside it. It is JavaScript, run once when xenia starts or reloads, and it exports what to serve:
+and `xenia.conf.js`, the config, beside it. It is JavaScript (or TypeScript, as `xenia.conf.ts`: see [TypeScript](configuration.md#typescript)), run once when xenia starts or reloads, and it exports what to serve:
 
 ```js
 import { defineConfig } from 'xenia';
@@ -32,7 +32,7 @@ export default defineConfig({
 ```yaml
 services:
   xenia:
-    image: ofkindness/xenia:0.16.0
+    image: ofkindness/xenia:0.21.0
     ports: ["80:8080"]
     volumes: ["./:/etc/xenia:ro"]
     command: ["--listen", "0.0.0.0:8080", "--admin", "/run/xenia/admin.sock", "--access-log", "-"]
@@ -86,7 +86,7 @@ A reload compiles the changed config and switches to it without dropping a conne
 
 ## 4. HTTPS
 
-A certificate for `localhost`, made for this machine alone: browsers will warn about it, which is expected. For a real name, use one from your CA or ACME client in its place (see [TLS](configuration.md#tls)).
+A certificate for `localhost`, made for this machine alone: browsers will warn about it, which is expected. For a real name on a host the internet reaches, xenia can get and renew certificates itself, from Let's Encrypt: see [HTTPS with Let's Encrypt](recipes.md#https-with-lets-encrypt).
 
 ```sh
 openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -days 30 \
@@ -152,7 +152,7 @@ curl -sk -D- -o /dev/null https://localhost/api/hello | grep x-cache   # x-cache
 # and an API, over HTTP and HTTPS. Run it here with: docker compose up -d
 services:
   xenia:
-    image: ofkindness/xenia:0.16.0
+    image: ofkindness/xenia:0.21.0
     ports: ["80:8080", "443:8443"]
     volumes: ["./:/etc/xenia:ro"]
     command: ["--listen", "0.0.0.0:8080", "--listen-tls", "0.0.0.0:8443",
@@ -201,7 +201,7 @@ export default defineConfig({
 
 ## Where next
 
-- [Recipes](recipes.md): whole configs for a single-page app, a static site, WebSockets, a load balancer in front, and a rollout with feature flags.
+- [Recipes](recipes.md): whole configs for a single-page app, a static site, WebSockets, a load balancer in front, a rollout with feature flags, and HTTPS with Let's Encrypt.
 - [Configuration](configuration.md): every field.
 - [Docker](docker.md): the image, its health check, Kubernetes, and verifying it.
 - [Deployment](deployment.md): packages, systemd, and running without containers.

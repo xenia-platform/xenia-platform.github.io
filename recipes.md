@@ -205,3 +205,52 @@ export default defineConfig({
 - **Flags switch whole routes:** there is no sending a share of the requests to each. To shift by weight, change the servers in the upstream groups instead, or drain them (`xenia ctl drain`).
 
 The whole recipe: [`examples/recipes/rollout`](https://github.com/xenia-platform/releases/blob/main/examples/recipes/rollout/).
+
+## HTTPS with Let's Encrypt
+
+xenia getting its own certificates, for two names, and renewing them:
+
+<!-- file: examples/recipes/lets-encrypt/xenia.conf.js -->
+```js
+// HTTPS with Let's Encrypt: certificates for example.com and
+// www.example.com, got, renewed and kept by xenia itself. Port 80 must reach
+// it, for the CA's HTTP-01 challenges, and --state-dir keeps the account
+// and the certificates across restarts.
+//
+//   xenia check && xenia --state-dir /var/lib/xenia
+
+import { defineConfig } from 'xenia';
+
+export default defineConfig({
+  server: {
+    listen: ['0.0.0.0:80', { address: '0.0.0.0:443', tls: true }],
+  },
+  tls: {
+    acme: {
+      email: 'ops@example.com',
+      // Try a setup against staging first: its limits are far higher, and
+      // browsers do not trust what it issues.
+      // directory: 'https://acme-staging-v02.api.letsencrypt.org/directory',
+    },
+    redirect: true, // plain HTTP gets 308 to https://; challenges are answered first
+    hsts: true,
+  },
+  routes: [
+    { host: 'example.com', prefix: '/', root: 'site' },
+    {
+      host: 'www.example.com',
+      prefix: '/',
+      status: 308,
+      headers: { location: 'https://example.com/' },
+    },
+  ],
+});
+```
+
+- **Port 80** must reach xenia from the internet: Let's Encrypt asks there for each name's challenge (HTTP-01), which xenia answers before the redirect. Each name's DNS must point at this host first.
+- **`--state-dir`** keeps the account and the certificates, so a restart serves them at once: the packages pass `/var/lib/xenia` (`/var/db/xenia` on FreeBSD), and a container needs a volume there ([Docker](docker.md)).
+- **Staging first:** uncomment the `directory` line, check that both names get certificates (`xenia ctl status`, or `GET /status`), then comment it again. Let's Encrypt's production limits are per name and per account, and failed validations count against them.
+- **Renewal** happens by itself, when Let's Encrypt's renewal info says, or with a third of the lifetime left. [ACME](configuration.md#acme) says what happens when the CA is down, and which metrics to alert on.
+- **`www.example.com`** gets a certificate of its own, and sends its visitors to `example.com`.
+
+The whole recipe: [`examples/recipes/lets-encrypt`](https://github.com/xenia-platform/releases/blob/main/examples/recipes/lets-encrypt/).

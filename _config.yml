@@ -1,4 +1,4 @@
-# GitHub Pages builds xenia-platform.github.io from this, with the docs
+# GitHub Pages builds xenia-server.org from this, with the docs
 # tools/site.sh copies next to it. Links between the .md files become links
 # between the pages; heading ids are made as on GitHub.
 title: Xenia
